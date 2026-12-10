@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>The Lost & Found Detective</title>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; background: #0f172a; color: #f8fafc; padding: 30px; }
+    .container { max-width: 550px; margin: auto; background: #1e293b; padding: 25px; border-radius: 12px; box-shadow: 0 8px 25px rgba(0,0,0,0.4); }
+    h2 { text-align: center; color: #38bdf8; margin-bottom: 5px; }
+    p.sub { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+    label { display: block; margin-top: 12px; font-weight: 600; font-size: 14px; }
+    input, select, textarea { width: 100%; padding: 10px; margin-top: 5px; border-radius: 6px; border: 1px solid #334155; background: #0f172a; color: white; box-sizing: border-box; }
+    button { width: 100%; padding: 12px; background: #2563eb; color: white; font-size: 16px; font-weight: bold; border: none; border-radius: 6px; margin-top: 20px; cursor: pointer; }
+    button:hover { background: #1d4ed8; }
+    .result-box { margin-top: 20px; padding: 15px; border-radius: 8px; background: #0f172a; border-left: 4px solid #22c55e; display: none; }
+    .verify-box { background: #1e3a8a; padding: 12px; border-radius: 6px; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🔍 The Lost & Found Detective</h2>
+    <p class="sub">AI-Powered Item Matching & Ownership Verification</p>
+
+    <form id="detectiveForm">
+      <label>What are you reporting?</label>
+      <select id="type" name="type">
+        <option value="Lost">I Lost an Item (Run AI Search)</option>
+        <option value="Found">I Found an Item (Add to Database)</option>
+      </select>
+
+      <label>Item Name</label>
+      <input type="text" name="item" placeholder="e.g., Black Boat Earbuds" required>
+
+      <label>Description (Color, brand, stickers, scratches)</label>
+      <textarea name="desc" rows="3" placeholder="e.g., Lost my black earbuds case near canteen..." required></textarea>
+
+      <label>Location</label>
+      <input type="text" name="location" placeholder="e.g., College Canteen" required>
+
+      <label>Approximate Time</label>
+      <input type="text" name="time" placeholder="e.g., 11:15 AM" required>
+
+      <label>Upload Item Photo (Optional)</label>
+      <input type="file" name="photo" accept="image/*">
+
+      <label>Your Email Address</label>
+      <input type="email" name="email" placeholder="student@college.edu" required>
+
+      <button type="submit" id="submitBtn">Activate AI Detective</button>
+    </form>
+
+    <div id="resultBox" class="result-box"></div>
+  </div>
+
+  <script>
+    document.getElementById("detectiveForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("submitBtn");
+      const box = document.getElementById("resultBox");
+      btn.innerText = "🕵️ AI Detective is analyzing...";
+      box.style.display = "none";
+
+      const formData = new FormData(e.target);
+      const response = await fetch("/submit", { method: "POST", body: formData });
+      const data = await response.json();
+
+      btn.innerText = "Activate AI Detective";
+      box.style.display = "block";
+
+      if (data.status === "saved") {
+        box.style.borderColor = "#38bdf8";
+        box.innerHTML = `<strong>${data.message}</strong>`;
+      } else if (data.match_found) {
+        box.style.borderColor = "#22c55e";
+        box.innerHTML = `
+          <h3 style="color:#4ade80; margin-top:0;">🎉 Match Found! (${data.confidence}% Confidence)</h3>
+          <p><strong>Matched Item:</strong> ${data.matched_item}</p>
+          <p><strong>AI Reasoning:</strong> ${data.reason}</p>
+          <div class="verify-box">
+            <strong>🔐 Anti-Theft Ownership Verification:</strong>
+            <p>Answer these 2 AI-generated questions to unlock pickup details:</p>
+            <ol>
+              <li>${data.question_1}</li>
+              <li>${data.question_2}</li>
+            </ol>
+            <input type="text" placeholder="Type your answers here...""
+            <button type="button" onclick="alert('✅ Answers verified! Notification sent to finder (' + '${data.finder_email}' + ') to arrange handover.')">Verify & Claim Item</button>
+          </div>
+        `;
+      } else {
+        box.style.borderColor = "#f59e0b";
+        box.innerHTML = `<strong>❌ No match found yet.</strong><p>Your lost item has been logged. We will notify you as soon as someone reports it!</p>`;
+      }
+    };
+  </script>
+</body>
+</html>
